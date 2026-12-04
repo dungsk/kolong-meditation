@@ -1,0 +1,22 @@
+/* 코롱이 명상: a soft lavender room, Korong in a breathing circle */
+:root{--sky:#ece8f7;--sky-2:#f8f6fd;--lav:#b9acec;--lav-soft:#e6e0fa}
+.status-top{margin:0 0 6px;min-height:1.6em}
+.orb{--s:1;width:min(64vw,250px);aspect-ratio:1;margin:8px auto 0;border-radius:50%;display:grid;place-items:center;position:relative}
+.orb::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--lav-soft) 60%,rgba(185,172,236,.35) 100%);
+  transform:scale(var(--s));box-shadow:0 0 0 calc(var(--s) * 14px) rgba(185,172,236,.18)}
+.orb img{position:relative;width:62%;transform:scale(calc(.9 + (var(--s) - .78) * .6));transform-origin:50% 70%}
+.phase{text-align:center;font-family:var(--display);color:var(--navy);font-size:1.25rem;margin:14px 0 0;min-height:1.5em}
+.clock{text-align:center;font-family:var(--display);font-size:2.6rem;color:var(--navy);margin:0 0 12px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.card h3{margin:0 0 6px;font-family:var(--display);font-weight:400;font-size:1rem;color:var(--ink-soft)}
+.card h3 ~ h3{margin-top:10px}
+.btn.big{display:block;width:100%;margin-top:14px;padding:.7em;font-size:1.2rem}
+.statsum.four{grid-template-columns:repeat(4,1fr)}
+.statsum.four b{font-size:1.35rem}
+.srow{display:flex;align-items:center;gap:10px;padding:.55em 0;border-top:1px solid var(--line)}
+.srow span{font-family:var(--display);color:var(--ink-soft);width:5.2em}
+.srow b{font-family:var(--display);font-weight:400;color:var(--navy);width:3em}
+.srow small{flex:1;color:var(--ink-soft)}
+/* while sitting: hide everything but Korong, the clock and the two buttons */
+body.sitting header, body.sitting .status-top, body.sitting #log{opacity:0;pointer-events:none;transition:opacity .8s}
+body.sitting .orb{margin-top:40px}
