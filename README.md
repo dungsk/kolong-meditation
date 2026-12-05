@@ -6,7 +6,7 @@
 ## 실행
 
 ```
-cd C:/dev && py -m http.server 8773   # http://localhost:8773/kolong-meditation/
+cd C:/dev/korong-serve && py -m http.server 8773   # http://localhost:8773/kolong-meditation/
 npm test
 ```
 
