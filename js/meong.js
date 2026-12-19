@@ -1,4 +1,4 @@
-// 코롱이 멍: sit next to Korong and do nothing. Four scenes drawn on one canvas, sound from audio.js.
+// 코롱이 멍: sit next to Korong and do nothing. Five scenes drawn on one canvas, sound from audio.js.
 // Nothing is saved or counted here on purpose: rest is not a score.
 import { ambient, clack, crackle, unlock } from './audio.js';
 
@@ -285,7 +285,67 @@ const train = {
     const d = this.dog(); fill('#0005', () => cx.ellipse(d.x, d.y - 4, d.w * .42, d.w * .045, 0, 0, 7)); pup(d.x, d.y + j, d.w);
   },
 };
-const PLACES = { fire, rain, snow, train };
+/* ---------- 바다멍 ---------- */
+// What is written on the sand stays until a wave reaches it. One wave takes about nine seconds, like the sound.
+const sea = {
+  name: '바다멍', hint: '모래에 손가락으로 써 보세요. 파도가 지워 줘요', sound: 'wave', ink: [], n: 0, p: .1, far: .5, wet: 0, crab: null, next: 14, told: 0,
+  top: () => H * .31, low: () => H * .435, // the horizon, and where the water rests between waves
+  floor: () => H - Math.max(236, H * .29), // the furthest a wave comes
+  dog() { return { x: W * .3, y: H - Math.max(150, H * .18), w: clamp(W * .42, 150, 240) }; },
+  shore(x) { const s = this.level(); return this.low() + (this.floor() - this.low()) * s + (Math.sin(x / 74 + this.n * 2.1 + z * .22) * 9 + Math.sin(x / 31 - z * .4 + this.n) * 4) * (.5 + s * .6); },
+  level() { const p = this.p; return this.far * (p < .38 ? 1 - (1 - p / .38) ** 2.4 : (1 + Math.cos((p - .38) / .62 * Math.PI)) / 2); },
+  tap(x, y) {
+    if (this.crab && Math.hypot(x - this.crab.x, y - this.crab.y) < 34) { this.crab.v *= -2.2; say(any(['게도 퇴근길이래', '옆으로 걷는 게 편하대'])); held = null; return; }
+    if (y < this.low() + 8 || y > this.floor() + 16) { held = null; return; } this.ink.push([{ x, y, a: 1 }]);
+  },
+  drag(x, y) { const l = this.ink.at(-1), q = l?.at(-1); if (!q || Math.hypot(x - q.x, y - q.y) < 4) return; l.push({ x, y: clamp(y, this.low() + 4, this.floor() + 20), a: 1 }); while (this.ink.length > 1 && this.ink.reduce((s, m) => s + m.length, 0) > 1400) this.ink.shift(); },
+  tick(dt) {
+    this.p += dt / 9; if (this.p >= 1) { this.p -= 1; this.n++; const y = Math.max(0, ...this.ink.flat().map(q => q.y)); this.far = y ? Math.max(.6, (y + 26 - this.low()) / (this.floor() - this.low())) : rnd(.35, 1); } // a written word always gets its wave
+    const was = this.ink.length; let hit = false;
+    for (const l of this.ink) for (const q of l) if (q.y < this.shore(q.x) - 3) { q.a -= dt * 1.1; hit = true; }
+    if (hit) this.ink = this.ink.filter(l => l.some(q => q.a > 0)); if (was && !this.ink.length && z - this.told > 12) { this.told = z; say(any(['파도가 가져갔다', '없던 일이 됐다', '이제 바다가 알아서 한대'])); }
+    this.wet = Math.max(this.level(), this.wet - dt * .045);
+    this.next -= dt; if (!this.crab && this.next <= 0) { const r = Math.random() < .5; this.crab = { x: r ? W + 30 : -30, y: this.floor() + rnd(18, 34), v: r ? -24 : 24 }; }
+    if (this.crab) { const c = this.crab; if (Math.sin(z * .9) > -.45) c.x += c.v * dt; if (c.x < -60 || c.x > W + 60) { this.crab = null; this.next = rnd(40, 80); } }
+  },
+  edge(dy, k = 1) { for (let x = W + 10; x >= -10; x -= 10) cx.lineTo(x, this.low() + (this.shore(x) - this.low()) * k + dy); },
+  draw() {
+    const top = this.top(), low = this.low(), sx = W * .64, r = clamp(W * .12, 40, 78);
+    backdrop(g => {
+      const a = g.createLinearGradient(0, 0, 0, top); a.addColorStop(0, '#39457f'); a.addColorStop(.5, '#b0698f'); a.addColorStop(.82, '#f39a7c'); a.addColorStop(1, '#ffd39a'); g.fillStyle = a; g.fillRect(0, 0, W, top + 1);
+      g.fillStyle = '#fff3cf'; g.shadowColor = '#ffd98a'; g.shadowBlur = 60; g.beginPath(); g.arc(sx, top, r, Math.PI, 0); g.fill(); g.shadowBlur = 0;
+      for (const [x, y, w, o] of [[.2, .5, .34, .5], [.52, .66, .4, .55], [.9, .42, .3, .4], [.08, .8, .3, .5]]) { g.globalAlpha = o; g.fillStyle = '#ffcdb0'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(W * x + (i - 1.5) * W * w * .18, top * y + (i % 2) * 5, W * w * .2, 5 + (i % 3) * 3, 0, 0, 7); g.fill(); } } g.globalAlpha = 1;
+      const s = g.createLinearGradient(0, low - 20, 0, H); s.addColorStop(0, '#f1cf9d'); s.addColorStop(.5, '#eec48b'); s.addColorStop(1, '#c98f5e'); g.fillStyle = s; g.fillRect(0, low - 60, W, H);
+      for (let i = 0; i < W * H / 900; i++) { g.globalAlpha = rnd(.12, .4); g.fillStyle = any(['#b07a45', '#fff0d2', '#a56f48']); g.beginPath(); g.arc(rnd(0, W), rnd(low, H), rnd(.6, 1.5), 0, 7); g.fill(); }
+      const shell = (x, y, c, q) => { g.globalAlpha = 1; g.save(); g.translate(x, y); g.rotate(q); g.fillStyle = c; g.strokeStyle = '#8a5a3c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 9); g.arc(0, 0, 11, Math.PI * .86, Math.PI * .14); g.closePath(); g.fill(); g.stroke(); for (const k of [-.7, 0, .7]) { g.beginPath(); g.moveTo(0, 8); g.lineTo(Math.sin(k) * 10, -Math.cos(k) * 10); g.stroke(); } g.restore(); };
+      shell(W * .86, this.floor() + 74, '#ffe3d6', .4); shell(W * .66, this.floor() + 96, '#f7b7a8', -.5);
+    });
+    const line = () => this.floor() - low;
+    // sand that is still dark from the last wave
+    cx.globalAlpha = .34; fill('#8d5a3a', () => { cx.moveTo(-10, low - 30); for (let x = -10; x <= W + 10; x += 14) cx.lineTo(x, low + line() * this.wet + Math.sin(x / 74 + this.n * 2.1) * 10 + 5); cx.lineTo(W + 10, low - 30); }); cx.globalAlpha = 1;
+    // the writing: a groove with a lit lower lip
+    cx.lineCap = cx.lineJoin = 'round';
+    for (const [dy, c, w] of [[2.5, '#ffe9c4', 10], [0, '#a66f41', 8]]) for (const l of this.ink) { cx.strokeStyle = c; cx.lineWidth = w; l.forEach((q, i) => { if (q.a <= 0) return; const o = l[i - 1] || q; if (o.a <= 0) return; cx.globalAlpha = Math.min(1, q.a); cx.beginPath(); cx.moveTo(o.x, o.y + dy); cx.lineTo(q.x + .01, q.y + dy); cx.stroke(); }); } cx.globalAlpha = 1;
+    // the sea, then the thin sheet of water sliding up the sand
+    cx.globalAlpha = .62; fill(grad(low - 10, this.floor(), '#3f7f9d', '#8fd0d0'), () => { cx.moveTo(-10, low - 40); cx.lineTo(W + 10, low - 40); this.edge(0); }); cx.globalAlpha = 1;
+    fill(grad(top, low + 14, '#f0a488', '#7a6fa0', '#3c6f96', '#4488a3'), () => { cx.moveTo(-10, top); cx.lineTo(W + 10, top); for (let x = W + 10; x >= -10; x -= 12) cx.lineTo(x, low + 4 + Math.sin(x / 60 + z * .5) * 5 + this.level() * 14); });
+    for (let i = 0; i < 34; i++) { const q = roll(i), y = top + 4 + q ** 1.6 * (low - top), w = (8 + q * 46) * (.6 + .4 * Math.sin(z * 1.1 + i * 2)), x = sx + (roll(i, 2) - .5) * (r * 1.4 + q * W * .34); cx.globalAlpha = .75 - q * .4; fill('#fff0c4', () => cx.ellipse(x, y, Math.max(1, w / 2), 1 + q * 1.3, 0, 0, 7)); }
+    cx.globalAlpha = .4; cx.strokeStyle = '#d9f1ef'; cx.lineWidth = 2; for (let i = 0; i < 3; i++) { const k = (z / 9 + i / 3) % 1, y = top + 14 + (low - top - 10) * k * k; cx.globalAlpha = .45 * Math.sin(k * Math.PI); cx.beginPath(); for (let x = -10; x <= W + 10; x += 12) cx.lineTo(x, y + Math.sin(x / 48 + i * 3 + z * .4) * 3 * (.3 + k)); cx.stroke(); } cx.globalAlpha = 1;
+    // a boat that is in no hurry
+    const bx = (z * 2.2 + W * .12) % (W + 120) - 60, by = top + 5 + Math.sin(z) * .8; fill('#2b2650', () => { cx.moveTo(bx - 15, by - 4); cx.lineTo(bx + 15, by - 4); cx.lineTo(bx + 10, by + 3); cx.lineTo(bx - 10, by + 3); }); fill('#fff6e6', () => { cx.moveTo(bx - 1, by - 32); cx.lineTo(bx - 1, by - 6); cx.lineTo(bx - 14, by - 6); }); fill('#f7b7a8', () => { cx.moveTo(bx + 2, by - 27); cx.lineTo(bx + 2, by - 6); cx.lineTo(bx + 12, by - 6); });
+    // foam
+    for (const [dy, w, a, k] of [[0, 7, .95, 1], [-9, 2.4, .6, 1], [-4, 3, .45, .72]]) { cx.globalAlpha = a; cx.strokeStyle = '#fff'; cx.lineWidth = w; cx.beginPath(); this.edge(dy, k); cx.stroke(); } cx.globalAlpha = .85;
+    for (let i = 0; i < W / 13; i++) { const x = i * 13 + roll(i, 3) * 9; dot(x, this.shore(x) - 3 - roll(i, 4) * 13, 1.2 + roll(i, 5) * 2.6, '#fff'); } cx.globalAlpha = 1;
+    if (this.crab) this.claws(this.crab);
+    const d = this.dog(); fill('#0002', () => cx.ellipse(d.x, d.y - 4, d.w * .45, d.w * .05, 0, 0, 7)); pup(d.x, d.y, d.w);
+  },
+  claws({ x, y }) {
+    const s = Math.sin(z * 14), go = Math.sin(z * .9) > -.45; cx.strokeStyle = INK; cx.lineWidth = 2.2; cx.lineCap = 'round';
+    for (const k of [-1, 1]) { for (let i = 0; i < 3; i++) { const w = go ? Math.sin(z * 14 + i * 2) * 2.5 : 0; cx.beginPath(); cx.moveTo(x + k * 9, y + i * 2); cx.lineTo(x + k * (17 + i), y - 2 + i * 4 + w); cx.lineTo(x + k * (20 + i), y + 6 + i * 3 + w); cx.stroke(); } cx.beginPath(); cx.moveTo(x + k * 10, y - 5); cx.lineTo(x + k * 17, y - 13); cx.stroke(); fill('#f0604d', () => cx.arc(x + k * 19, y - 17 + (go ? 0 : s), 6, k > 0 ? -.9 : 4.3, k > 0 ? 4.6 : 9.7)); cx.stroke(); cx.beginPath(); cx.moveTo(x + k * 4, y - 8); cx.lineTo(x + k * 4, y - 14); cx.stroke(); dot(x + k * 4, y - 15, 2.6, INK); }
+    fill('#f0604d', () => cx.ellipse(x, y, 13, 9, 0, 0, 7)); cx.stroke(); cx.beginPath(); cx.arc(x, y, 4, .4, 2.7); cx.stroke();
+  },
+};
+const PLACES = { fire, rain, snow, train, sea };
 
 /* ---------- Korong thinks out loud now and then ---------- */
 const THINK = {
@@ -293,6 +353,7 @@ const THINK = {
   fire: ['발바닥 따뜻하다', '고구마 넣을걸', '장작은 좋겠다, 할 일이 있어서'],
   rain: ['안 나가길 잘했다', '빗방울 둘이 경주한다', '파전 냄새 안 나나'],
   train: ['어디서 내리더라', '사이다가 떨고 있다', '달걀은 내가 다 셌다', '저 집은 저녁 뭐 먹을까', '역무원 아저씨 멋있다'],
+  wave: ['모래가 자꾸 발에 낀다', '저 배는 어디 가지', '갈매기는 새우깡 먹고 살까', '바다는 오늘도 출근했네'],
   wind: ['머리에 뭐가 쌓인다', '발 시려', '눈사람 친구 구함'],
 };
 let thinkT = 5, sayT = 0;
