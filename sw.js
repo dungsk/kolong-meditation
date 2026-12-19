@@ -1,8 +1,8 @@
 // Network first for our own files, the cached copy when offline.
 // Google sign-in and Drive calls go to other origins and are not touched.
-const CACHE = 'kolong-meditation-v4';
+const CACHE = 'kolong-meditation-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/base.css', 'css/app.css',
-  'js/app.js', 'js/config.js', 'js/core.js', 'js/ui.js', 'js/store.js', 'js/drive.js', 'js/shell.js', 'js/bones.js', 'js/audio.js', 'js/meditate.js',
+  'js/app.js', 'js/config.js', 'js/core.js', 'js/ui.js', 'js/store.js', 'js/drive.js', 'js/shell.js', 'js/bones.js', 'js/audio.js', 'js/meditate.js', 'meong.html', 'css/meong.css', 'js/meong.js',
   ...['lying', 'main-hearts', 'front', 'main', 'love', 'default'].map(n => `sprites/${n}.webp`),
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

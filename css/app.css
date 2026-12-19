@@ -11,6 +11,7 @@
 .card h3{margin:0 0 6px;font-family:var(--display);font-weight:700;font-size:1rem;color:var(--ink-soft)}
 .card h3 ~ h3{margin-top:10px}
 .btn.big{display:block;width:100%;margin-top:14px;padding:.7em;font-size:1.2rem}
+.lazy{text-align:center;margin:10px 0 0}.lazy a{display:inline-block;padding:10px;font-weight:700}
 .statsum.four{grid-template-columns:repeat(4,1fr)}
 .statsum.four b{font-size:1.35rem}
 .srow{display:flex;align-items:center;gap:10px;padding:.55em 0;border-top:1px solid var(--line)}

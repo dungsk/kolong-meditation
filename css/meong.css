@@ -1,0 +1,20 @@
+/* 코롱이 멍: the scene is the whole screen; everything else steps back after a few seconds */
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#10142c}
+body{color:#fff;font:600 16px/1.4 'Pretendard Variable',Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,a{font:inherit;color:inherit}:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+#top,#panel,#hint{transition:opacity .9s}.still #top,.still #panel,.still #hint{opacity:0;pointer-events:none}
+#top{position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;pointer-events:none}
+#top a,#top button{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:0;border-radius:99px;background:#0b1030a6;text-decoration:none;cursor:pointer}.still #top a,.still #top button{pointer-events:none}
+#since{font-size:15px;text-shadow:0 1px 6px #000a}#sound[aria-pressed=true]{background:#ffd98a;color:#2b1d10}
+#hint{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#0b1030a6;border-radius:99px;padding:5px 14px;bottom:calc(134px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font-size:15px;pointer-events:none}
+#panel{position:fixed;inset:auto 0 0;padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;justify-items:center;pointer-events:none}
+.choose{pointer-events:auto;display:flex;gap:4px;padding:5px;border-radius:99px;background:#0b1030c9;width:min(100%,400px)}.still .choose{pointer-events:none}
+.choose button{flex:1;min-height:46px;border:0;border-radius:99px;background:none;cursor:pointer;font-weight:800;font-size:17px}.choose.low button{min-height:44px;font-size:15px;font-weight:600}
+.choose [aria-pressed=true]{background:#fff;color:#1d1836}
+#think{position:fixed;margin:0;transform:translate(-50%,-100%);background:#fff;color:#1d1836;padding:7px 15px;border-radius:18px;font-weight:700;white-space:nowrap;animation:say .35s ease-out;pointer-events:none}
+#think::after{content:"";position:absolute;left:50%;top:100%;width:9px;height:9px;margin:3px 0 0 -14px;border-radius:50%;background:#fff;box-shadow:-9px 11px 0 -2px #fff}
+@keyframes say{from{opacity:0}}
+#dark{position:fixed;inset:0;background:#05060d;display:grid;place-content:center;justify-items:center;text-align:center;animation:say 6s}#dark p{font-size:24px;font-weight:700;margin:0 0 20px;color:#b9b6cf}#dark button{min-height:48px;padding:8px 22px;border:0;border-radius:99px;background:#23263c;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#think,#dark{animation:none}}
