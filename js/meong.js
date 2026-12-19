@@ -255,9 +255,10 @@ const seg = (box, items, cur, pick) => box.replaceChildren(...items.map(([v, lab
   const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(v === cur)); b.addEventListener('click', () => pick(v)); return b;
 }));
 function go(name) {
+  if (name === 'tank') { location.href = '../kolong-arcade/#tank'; return; } // the fish live where they are caught
   if (!PLACES[name]) name = 'fire';
   scene = PLACES[name]; still = null; held = null; $('think').hidden = true; thinkT = 4; $('hint').textContent = scene.hint; history.replaceState(null, '', '#' + name);
-  seg($('places'), Object.entries(PLACES).map(([k, p]) => [k, p.name]), name, go); if (on) ambient(scene.sound);
+  seg($('places'), [...Object.entries(PLACES).map(([k, p]) => [k, p.name]), ['tank', '물멍']], name, go); if (on) ambient(scene.sound);
 }
 function until(min) { limit = min; began = Date.now(); seg($('until'), [[0, '끝없이'], [10, '10분만'], [30, '30분만']], min, until); }
 function sound(v) { on = v; if (v) unlock(); ambient(v ? scene.sound : 'none'); $('sound').textContent = v ? '소리 끄기' : '소리 켜기'; $('sound').setAttribute('aria-pressed', String(v)); }
