@@ -1,5 +1,5 @@
 // Sounds made on the spot with WebAudio: no audio files to download or license.
-// bell(): a soft singing-bowl tone.  ambient(kind): looping filtered noise ('rain' | 'wave' | 'fire' | 'wind' | 'none').
+// bell(): a soft singing-bowl tone.  ambient(kind): looping filtered noise ('rain' | 'wave' | 'fire' | 'wind' | 'train' | 'none').
 // crackle(): wood popping, heard only while 'fire' plays.
 let ctx = null, amb = null;
 const ac = () => {
@@ -37,6 +37,9 @@ export function ambient(kind) {
   } else if (kind === 'fire') { // the low breath of a fire
     f.type = 'lowpass'; f.frequency.value = 260;
     src.connect(f).connect(g); g.gain.setTargetAtTime(0.5, c.currentTime, 1);
+  } else if (kind === 'train') { // the floor of a carriage
+    f.type = 'lowpass'; f.frequency.value = 150;
+    src.connect(f).connect(g); g.gain.setTargetAtTime(0.75, c.currentTime, 1);
   } else if (kind === 'wind') { // a narrow band that wanders up and down
     f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 2.2;
     const lfo = c.createOscillator(), depth = c.createGain(); lfo.frequency.value = 0.07; depth.gain.value = 190;
@@ -62,5 +65,11 @@ export function crackle(n = 1) {
     f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2600; v.gain.value = 0.25 + Math.random() * 0.5;
     s.connect(f).connect(v).connect(c.destination); s.start(c.currentTime + i * 0.06 + Math.random() * 0.05);
   }
+}
+// two soft knocks as the wheels cross a joint in the rail, heard only while 'train' plays
+export function clack() {
+  if (!amb || amb.kind !== 'train') return;
+  const c = ctx;
+  for (const d of [0, .17]) { const t = c.currentTime + d, o = c.createOscillator(), v = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(52, t + .09); v.gain.setValueAtTime(d ? .16 : .24, t); v.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(v).connect(c.destination); o.start(t); o.stop(t + .17); }
 }
 export const unlock = () => ac(); // call from a tap: browsers start audio only after one

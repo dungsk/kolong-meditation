@@ -1,6 +1,6 @@
-// 코롱이 멍: sit next to Korong and do nothing. Three scenes drawn on one canvas, sound from audio.js.
+// 코롱이 멍: sit next to Korong and do nothing. Four scenes drawn on one canvas, sound from audio.js.
 // Nothing is saved or counted here on purpose: rest is not a score.
-import { ambient, crackle, unlock } from './audio.js';
+import { ambient, clack, crackle, unlock } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('view'), cx = cv.getContext('2d', { alpha: false });
@@ -233,13 +233,66 @@ const snow = {
     cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.strokeStyle = '#9fb0dc'; cx.lineWidth = 1.6; cx.lineJoin = 'round'; cx.stroke();
   },
 };
-const PLACES = { fire, rain, snow };
+/* ---------- 기차멍 ---------- */
+const roll = (i, k = 1) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // the same house keeps its shape while it passes
+const train = {
+  name: '기차멍', hint: '창밖을 누르면 별똥별이 떨어져요', sound: 'train', stars: [], beat: 0, dark: 0, next: 38, fly: 0,
+  sill: () => H - Math.max(186, H * .23),
+  dog() { return { x: W * .33, y: this.sill() + 26, w: clamp(W * .44, 150, 250) }; },
+  tap(x, y) { if (y > this.sill() || this.dark) return; this.stars.push({ x, y: Math.min(y, this.sill() * .5), t: 1.1 }); if (this.stars.length > 8) this.stars.shift(); if (Math.random() < .3) say(any(['소원은 간식으로 했다', '방금 봤어?', '별도 퇴근하나 봐'])); },
+  tick(dt) {
+    this.fly += dt; this.beat -= dt; if (this.beat <= 0) { this.beat = this.dark ? .95 : 1.25; clack(); }
+    this.next -= dt; if (this.next <= 0) { this.dark = 6; this.next = rnd(60, 110); say('터널이다'); } this.dark = Math.max(0, this.dark - dt);
+    for (const s of this.stars) s.t -= dt; this.stars = this.stars.filter(s => s.t > 0);
+  },
+  row(gap, v, fn) { const o = this.fly * v, from = Math.floor(o / gap) - 1, n = Math.ceil(W / gap) + 3; for (let i = from; i < from + n; i++) fn(i * gap - o, i); },
+  hills(y, amp, v, c, ph) { const o = this.fly * v; fill(c, () => { cx.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) { const p = (x + o) / 190; cx.lineTo(x, y - (Math.sin(p + ph) * .6 + Math.sin(p * 2.3 + ph * 2) * .28 + Math.sin(p * .41 + ph) * .5) * amp); } cx.lineTo(W, H); }); },
+  draw() {
+    const sill = this.sill(), top = 64, bump = calm ? 0 : Math.sin(z * 5.1) * .8 + (this.beat > 1.12 ? 1.6 : 0);
+    backdrop(g => {
+      const a = g.createLinearGradient(0, 0, 0, sill); a.addColorStop(0, '#0e1a44'); a.addColorStop(.55, '#33407f'); a.addColorStop(.82, '#8a6a9a'); a.addColorStop(1, '#d99a8c'); g.fillStyle = a; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < W * H / 4200; i++) { const y = rnd(0, sill * .62); g.globalAlpha = rnd(.2, .9) * (1 - y / sill); g.fillStyle = '#fff'; g.beginPath(); g.arc(rnd(0, W), y, rnd(.5, 1.6), 0, 7); g.fill(); } g.globalAlpha = 1;
+      const mx = W * .66, my = sill * .3, r = clamp(W * .075, 26, 46); g.fillStyle = '#ffedc2'; g.shadowColor = '#ffe2a0'; g.shadowBlur = 40; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#ecd49c'; for (const [p, q, k] of [[-.35, -.2, .2], [.3, .25, .16], [.1, -.5, .12]]) { g.beginPath(); g.arc(mx + p * r, my + q * r, k * r, 0, 7); g.fill(); }
+    });
+    cx.save(); cx.translate(0, bump);
+    for (const s of this.stars) { const q = 1.1 - s.t, x = s.x - q * 190, y = s.y + q * 110; cx.globalAlpha = Math.min(1, s.t * 1.6); const l = cx.createLinearGradient(x, y, x + 90, y - 52); l.addColorStop(0, '#fff'); l.addColorStop(1, '#fff0'); cx.strokeStyle = l; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 90, y - 52); cx.stroke(); dot(x, y, 2.6, '#fff'); } cx.globalAlpha = 1;
+    this.hills(sill - 120, 58, 5, '#3c3f78', 1); this.hills(sill - 78, 36, 15, '#2b2f60', 4);
+    // a village: roofs and lit windows
+    this.row(64, 34, (x, i) => {
+      if (roll(i) < .42) return; const w = 34 + roll(i, 2) * 20, h = 20 + roll(i, 3) * 16, y = sill - 46 - roll(i, 4) * 10; fill('#1b1e45', () => cx.rect(x, y - h, w, h + 40)); fill('#141636', () => { cx.moveTo(x - 6, y - h + 1); cx.lineTo(x + w / 2, y - h - 15); cx.lineTo(x + w + 6, y - h + 1); });
+      for (let k = 0; k < 2; k++) if (roll(i, 5 + k) < .75) { cx.fillStyle = '#ffd98a'; cx.fillRect(x + 7 + k * (w / 2 - 2), y - h + 8, 8, 9); light(x + 11 + k * (w / 2 - 2), y - h + 12, 20, '255,210,120', .35); }
+    });
+    this.hills(sill - 34, 12, 70, '#161a3c', 2);
+    this.row(150, 70, (x, i) => { const h = 44 + roll(i) * 34, y = sill - 26; for (let k = 0; k < 3; k++) dot(x + (k - 1) * h * .26, y - h * .5 - (k === 1 ? h * .22 : 0), h * .3, '#10132f'); cx.fillStyle = '#10132f'; cx.fillRect(x - 3, y - h * .5, 6, h); });
+    // poles and wires, close and quick
+    const gap = Math.max(300, W * .8), P = []; this.row(gap, 250, x => P.push(x)); cx.strokeStyle = '#0a0c22'; cx.lineWidth = 1.6;
+    for (let i = 0; i < P.length - 1; i++) for (const q of [0, 20]) { cx.beginPath(); cx.moveTo(P[i], sill * .46 + q); cx.quadraticCurveTo((P[i] + P[i + 1]) / 2, sill * .46 + q + 46, P[i + 1], sill * .46 + q); cx.stroke(); }
+    for (const x of P) { cx.fillStyle = '#0a0c22'; cx.fillRect(x - 4, sill * .42, 8, sill); cx.fillRect(x - 26, sill * .455, 52, 6); cx.fillRect(x - 20, sill * .49, 40, 5); }
+    this.row(46, 330, (x, i) => { const h = 12 + roll(i, 9) * 22; fill('#080a1c', () => cx.ellipse(x, sill + 2, 34, h, 0, 0, 7)); });
+    cx.restore();
+    if (this.dark) { const q = Math.min(1, (6 - this.dark) * 3, this.dark * 3); cx.globalAlpha = q; cx.fillStyle = '#07080f'; cx.fillRect(0, 0, W, sill + 4); this.row(W * .9, 720, x => { cx.fillStyle = '#ffca7a'; cx.fillRect(x, sill * .38, 54, 7); light(x + 27, sill * .38, 120, '255,190,100', .5 * q); }); cx.globalAlpha = 1; const d = this.dog(); cx.save(); cx.globalAlpha = .2 * q; pup(d.x + d.w * .5, sill - 14, d.w * .85); cx.restore(); cx.globalAlpha = 1; }
+    this.cabin(sill, top);
+  },
+  cabin(sill, top) { // the carriage: a rounded window, curtains, and a table with eggs and cider
+    const wall = '#7a3f38', edge = clamp(W * .05, 14, 40), r = 34; cx.fillStyle = grad(0, sill, '#8c4a40', wall); cx.beginPath(); cx.rect(0, 0, W, sill + 2); cx.roundRect(edge, top, W - edge * 2, sill - top + 40, r); cx.fill('evenodd');
+    cx.strokeStyle = '#d9b27a'; cx.lineWidth = 7; cx.beginPath(); cx.roundRect(edge, top, W - edge * 2, sill - top + 60, r); cx.stroke(); cx.strokeStyle = INK; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(edge + 5, top + 5, W - edge * 2 - 10, sill - top + 60, r - 5); cx.stroke();
+    for (const s of [0, 1]) { const x = s ? W - edge - 5 : edge + 5, k = s ? -1 : 1, w = clamp(W * .12, 38, 92), sw = calm ? 0 : Math.sin(z * 1.3 + s) * 3; fill('#e9c27f', () => { cx.moveTo(x, top + 8); cx.lineTo(x + k * w, top + 8); cx.bezierCurveTo(x + k * w * .95, sill * .5, x + k * w * .4 + sw, sill * .62, x + k * w * .38 + sw, sill * .72); cx.lineTo(x, sill * .72); }); cx.strokeStyle = '#c4954f'; cx.lineWidth = 2; for (const q of [.3, .62]) { cx.beginPath(); cx.moveTo(x + k * w * q, top + 10); cx.quadraticCurveTo(x + k * w * q * .9, sill * .5, x + k * w * q * .4 + sw, sill * .72); cx.stroke(); } fill('#b9503f', () => cx.roundRect(Math.min(x, x + k * w * .44), sill * .7, w * .44, 10, 5)); }
+    cx.fillStyle = grad(sill, H, '#b87945', '#5c3522'); cx.fillRect(0, sill, W, H); cx.fillStyle = '#dca469'; cx.fillRect(0, sill, W, 8); cx.fillStyle = INK; cx.fillRect(0, sill - 2, W, 2.5);
+    const j = calm ? 0 : Math.sin(z * 31) * .5, bx = W * .83, by = sill + 24, egg = (x, y, a) => { cx.save(); cx.translate(x, y); cx.rotate(a); fill('#fff6e6', () => cx.ellipse(0, 0, 13, 17, 0, 0, 7)); cx.strokeStyle = INK; cx.lineWidth = 2.4; cx.stroke(); fill('#fff', () => cx.ellipse(-4, -6, 3, 5, .4, 0, 7)); cx.restore(); };
+    fill('#0004', () => cx.ellipse(bx - 18, by + 1, 58, 7, 0, 0, 7)); cx.strokeStyle = INK; cx.lineWidth = 2.6;
+    cx.save(); cx.translate(bx + j, by); cx.beginPath(); cx.moveTo(-15, 0); cx.lineTo(-15, -50); cx.quadraticCurveTo(-14, -64, -6, -70); cx.lineTo(-6, -86); cx.lineTo(6, -86); cx.lineTo(6, -70); cx.quadraticCurveTo(14, -64, 15, -50); cx.lineTo(15, 0); cx.closePath(); cx.fillStyle = '#37b36c'; cx.fill(); cx.stroke(); fill('#fff', () => cx.rect(-14, -44, 28, 24)); fill('#e0393f', () => cx.arc(0, -32, 7, 0, 7)); fill('#ffffff66', () => cx.rect(-10, -62, 4, 58)); fill('#f3d25c', () => cx.roundRect(-8, -92, 16, 8, 2)); cx.stroke(); cx.restore();
+    egg(bx - 62, by - 14 + j, 1.35); egg(bx - 34, by - 14 - j, -1.2); egg(bx - 47, by - 34 + j, .25);
+    const d = this.dog(); fill('#0005', () => cx.ellipse(d.x, d.y - 4, d.w * .42, d.w * .045, 0, 0, 7)); pup(d.x, d.y + j, d.w);
+  },
+};
+const PLACES = { fire, rain, snow, train };
 
 /* ---------- Korong thinks out loud now and then ---------- */
 const THINK = {
   all: ['…', '방금 뭐 하려고 했더라', '아무것도 안 하는 중', '코가 간지럽다', '간식 생각 2초 했다', '내일 일은 내일 코롱이가', '지금 몇 시지. 됐다', '하품 나온다'],
   fire: ['발바닥 따뜻하다', '고구마 넣을걸', '장작은 좋겠다, 할 일이 있어서'],
   rain: ['안 나가길 잘했다', '빗방울 둘이 경주한다', '파전 냄새 안 나나'],
+  train: ['어디서 내리더라', '사이다가 떨고 있다', '달걀은 내가 다 셌다', '저 집은 저녁 뭐 먹을까', '역무원 아저씨 멋있다'],
   wind: ['머리에 뭐가 쌓인다', '발 시려', '눈사람 친구 구함'],
 };
 let thinkT = 5, sayT = 0;
